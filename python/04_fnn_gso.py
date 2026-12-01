@@ -93,13 +93,12 @@ def classification_metrics_full(y_true, pred_scores, classes):
 
 
 def fit_predict_ridge(Xtr, ytr, Xval, yval, Xte, lams=(1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0)):
-   """
+    """
    Base Model 1: Ridge (linear model with L2 regularization).
     - A constant term (bias) column is added.
     - The optimal regularization coefficient (lambda) is selected using only the validation data.
     - The test data is used only during the final prediction step.
     """
-  
     Atr = np.c_[np.ones((len(Xtr), 1)), Xtr]
     Aval = np.c_[np.ones((len(Xval), 1)), Xval]
     Ate = np.c_[np.ones((len(Xte), 1)), Xte]
