@@ -164,7 +164,7 @@ def optimizer_gso(objective, lower, upper, initial, opts):
 
 
 def optimizer_gsodbo(objective, lower, upper, initial, opts):
-   """
+    """
     Hybrid Glider Snake + Dung Beetle Optimizer (GSODBO)
     ---------------------------------------------------
     Core framework: Glider Snake Optimizer (GSO)
@@ -246,8 +246,7 @@ def optimizer_gsodbo(objective, lower, upper, initial, opts):
 def _levy_step(rng, dim, beta=1.5):
     """Generates a dimension-based Lévy flight step vector using the Mantegna method."""
     sigma_u = (
-        math.gamma(1.0 + beta)
-        * np.sin(np.pi * beta / 2.0)
+        math.gamma(1.0 + beta) * np.sin(np.pi * beta / 2.0)
         / (math.gamma((1.0 + beta) / 2.0) * beta * (2.0 ** ((beta - 1.0) / 2.0)))
     ) ** (1.0 / beta)
     u = rng.normal(0.0, sigma_u, size=dim)
@@ -256,7 +255,7 @@ def _levy_step(rng, dim, beta=1.5):
 
 
 def optimizer_lgso(objective, lower, upper, initial, opts):
-   """  Lévy Flight Glider Snake Optimizer (LGSO)
+    """  Lévy Flight Glider Snake Optimizer (LGSO)
     ---------------------------------------
     Base framework: Glider Snake Optimizer (GSO)
     Added     : An adaptive Lévy flight step that helps avoid local minima
