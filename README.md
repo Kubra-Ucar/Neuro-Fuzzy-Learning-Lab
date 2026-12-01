@@ -222,8 +222,6 @@ Her sezgisel aynı `objective, lower, upper, initial, opts` arayüzünü kullan�
 
 
 
-# Hibrid Zeki Sistemler — üç aşamalı ders kodu
-
 ## Öğrenci Katkısı: GSO, GSODBO ve LGSO Entegrasyonu
 
 Bu çalışma kapsamında temel `Neuro-Fuzzy-Learning-Lab` deposuna ek olarak **Glider Snake Optimizer (GSO)** ve iki geliştirilmiş türevi (`optimizer_gsodbo` ve `optimizer_lgso`) ortak arayüz ve sabit **320 Fitness Evaluations (FEs)** bütçesi korunarak `python/optimizers.py` içine eklendi ve `python/04_fnn_gso.py` betiğiyle değerlendirildi:
