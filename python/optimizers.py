@@ -1,5 +1,6 @@
 """Drop-in optimizers: minimize objective(theta); count EVERY fitness call."""
 import numpy as np
+import math
 
 def _initialize(objective,lower,upper,initial,opts):
     lo=np.asarray(lower); hi=np.asarray(upper); initial=np.asarray(initial)
@@ -211,13 +212,12 @@ def optimizer_gsodbo(objective, lower, upper, initial, opts):
 
 
 
-#GSO Algoritmasına Levy Uçuşu eklendi.
 def _levy_step(rng, dim, beta=1.5):
     """Mantegna yöntemi ile boyut bazlı Lévy uçuşu adım vektörü üretir."""
     sigma_u = (
-        np.math.gamma(1.0 + beta)
+        math.gamma(1.0 + beta)
         * np.sin(np.pi * beta / 2.0)
-        / (np.math.gamma((1.0 + beta) / 2.0) * beta * (2.0 ** ((beta - 1.0) / 2.0)))
+        / (math.gamma((1.0 + beta) / 2.0) * beta * (2.0 ** ((beta - 1.0) / 2.0)))
     ) ** (1.0 / beta)
     u = rng.normal(0.0, sigma_u, size=dim)
     v = rng.normal(0.0, 1.0, size=dim)
