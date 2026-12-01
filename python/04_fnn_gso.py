@@ -1,20 +1,19 @@
 """
-FNN-GSO Tam Karşılaştırma Betiği
-================================
-Bu betik, Hibrid Zeki Sistemler dersi kapsamında Glider Snake Optimizer (GSO)
-algoritmasının Bulanık-Sinir Ağı (TSK-1 FNN) yapısına entegrasyonunu test eder
-ve ders yönergesinde istenen temel modellerle karşılaştırır.
+FNN-GSO, FNN-GSODBO, and FNN-LGSO Comparison Script
+====================================================
+This script tests the integration of the Glider Snake Optimizer (GSO)
+and its variants (GSODBO and LGSO) into a Fuzzy Neural Network (TSK-1 FNN) architecture
+as part of the Hybrid Intelligent Systems course and compares them with the basic models specified in the course syllabus.
 
-Kullanılan Veri Setleri (İlk Çalışan Entegrasyon):
-- Regresyon     : Energy Efficiency (energy_heating) -> MAE, RMSE, R^2
-- Sınıflandırma : Seeds (seeds) -> Accuracy, macro Precision, macro Recall,
-                  macro F1 ve Karışıklık Matrisi
+Data sets used (initial integration)
+- Regression : Energy Efficiency (energy_heating) -> MAE, RMSE, R^2
+- Classification : Seeds (seeds) -> Accuracy, macro Precision, macro Recall, macro F1, and Confusion Matrix
 
-Karşılaştırılan Modeller:
-1. Temel Modeller          : Ridge, kNN
-2. Tek Başına Sinir Ağları : MLP, ELM, RVFL
-3. Gradyan Tabanlı FNN     : ANFIS (sezgisel olmadan eğitilen aynı mimari)
-4. Sezgisel FNN Modelleri  : FNN-GSO (önerilen), FNN-GA, FNN-PSO
+Models Compared:
+1. Basic Models : Ridge, kNN
+2. Standalone Neural Networks : MLP, ELM, RVFL
+3. Gradient-Based FNN : ANFIS (same architecture trained without heuristics)
+4. Heuristic FNN Models : FNN-GSO, FNN-GSODBO, FNN-LGSO, FNN-GA, FNN-PSO
 """
 
 import csv
@@ -23,74 +22,70 @@ import time
 import numpy as np
 import matplotlib.pyplot as plt
 
-# Ders deposundaki çekirdek fonksiyonlar ve optimizasyon algoritmaları
+# Core Functions and Optimization Algorithms in the Course Repository
 from course_core import (
     Config, examples, prepare_data, init_fnn,
     train_mlp, train_random_nn, train_fnn, train_meta_fnn,
     ridge_solve, predict, classification_metrics, rmse
 )
-from optimizers import optimizer_gso, optimizer_gsodbo, optimizer_lgso, optimizer_ga, optimizer_pso
+from optimizers import (
+    optimizer_gso, optimizer_gsodbo, optimizer_lgso,
+    optimizer_ga, optimizer_pso
+)
 
 
 def _extract_model(res):
-    """
-    Eğitim fonksiyonları bazen (model, geçmiş) şeklinde demet (tuple),
-    bazen de doğrudan model sözlüğü döndürebilir. Bu yardımcı fonksiyon
-    her iki durumda da yalnızca eğitilmiş modeli güvenle ayıklar.
-    """
     return res[0] if isinstance(res, tuple) else res
 
 
 def regression_metrics_full(y_true, y_pred):
-    """
-    Regresyon problemleri için ders yönergesinde istenen tüm ölçütleri
-    orijinal hedef ölçeğinde hesaplar: MAE, RMSE ve R^2.
-    """
+    """Calculates all metrics required in the course guidelines for regression problems on the original target scale: MAE, RMSE, and R^2."""
+  
     y_true = np.asarray(y_true, dtype=float).ravel()
     y_pred = np.asarray(y_pred, dtype=float).ravel()
     err = y_true - y_pred
 
-    mae = float(np.mean(np.abs(err)))                  # Ortalama Mutlak Hata
-    rmse_val = float(rmse(y_pred, y_true))             # Kök Ortalama Kare Hata
-    ss_res = float(np.sum(err ** 2))                   # Artık kareler toplamı
-    ss_tot = float(np.sum((y_true - np.mean(y_true)) ** 2))  # Toplam varyans
-    r2 = float(1.0 - ss_res / ss_tot) if ss_tot > 0 else float("nan")  # Belirleme katsayısı
+    mae = float(np.mean(np.abs(err)))                  # Mean Absolute Error
+    rmse_val = float(rmse(y_pred, y_true))             # Root Mean Square Error
+    ss_res = float(np.sum(err ** 2))                   # Sum of the squares
+    ss_tot = float(np.sum((y_true - np.mean(y_true)) ** 2))  # Total variance
+    r2 = float(1.0 - ss_res / ss_tot) if ss_tot > 0 else float("nan")  # Coefficient of determination
 
     return dict(mae=mae, rmse=rmse_val, r2=r2)
 
 
 def classification_metrics_full(y_true, pred_scores, classes):
     """
-    Sınıflandırma problemleri için depodaki hazır ölçütlere (Accuracy, macro F1)
-    ek olarak yönergede zorunlu tutulan macro Precision, macro Recall ve
-    doğrulanmış karışıklık matrisini (Confusion Matrix) hesaplar.
+    For classification problems, in addition to the predefined metrics in the repository (Accuracy, macro F1), it calculates macro Precision, macro Recall, 
+    and the validated confusion matrix, as required by the guidelines.
     """
-    # 1) Depodaki mevcut sınıflandırma metriklerini al
+  
+    # 1) Retrieve the existing classification metrics from the repository
     base = classification_metrics(y_true, pred_scores, classes)
 
-    # 2) En yüksek skorlu sınıfı (argmax) tahmin edilen etiket olarak seç
+    # 2) Select the class with the highest score (argmax) as the predicted label
     y_true_arr = np.asarray(y_true).ravel()
     classes_arr = np.asarray(classes)
     pred_idx = np.argmax(pred_scores, axis=1)
     y_pred_arr = classes_arr[pred_idx]
 
-    # 3) Karışıklık matrisini oluştur (satır: gerçek sınıf, sütun: tahmin edilen sınıf)
+    # 3) Create the confusion matrix (rows: actual class, columns: predicted class)
     k = len(classes_arr)
     cm = np.zeros((k, k), dtype=int)
     for idx_t, ct in enumerate(classes_arr):
         for idx_p, cp in enumerate(classes_arr):
             cm[idx_t, idx_p] = int(np.sum((y_true_arr == ct) & (y_pred_arr == cp)))
 
-    # 4) Her sınıf için TP, FP, FN değerlerinden Precision ve Recall hesapla
+    # 4) Calculate Precision and Recall for each class using the TP, FP, and FN values
     tp = np.diag(cm).astype(float)
     fp = cm.sum(axis=0).astype(float) - tp
     fn = cm.sum(axis=1).astype(float) - tp
 
-    # Sıfıra bölme hatasını önleyerek sınıf bazlı kesinlik ve duyarlılık bul
+    # Determine class-based precision and sensitivity by preventing division-by-zero errors
     precision_c = np.divide(tp, tp + fp, out=np.zeros_like(tp), where=(tp + fp) > 0)
     recall_c = np.divide(tp, tp + fn, out=np.zeros_like(tp), where=(tp + fn) > 0)
 
-    # 5) Sınıf ortalamalarını (macro) sözlüğe ekle
+    # 5) Add class averages (macro) to the dictionary
     base['macro_precision'] = float(np.mean(precision_c))
     base['macro_recall'] = float(np.mean(recall_c))
     base['confusion_matrix_verified'] = cm
@@ -98,12 +93,13 @@ def classification_metrics_full(y_true, pred_scores, classes):
 
 
 def fit_predict_ridge(Xtr, ytr, Xval, yval, Xte, lams=(1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0)):
+   """
+   Base Model 1: Ridge (linear model with L2 regularization).
+    - A constant term (bias) column is added.
+    - The optimal regularization coefficient (lambda) is selected using only the validation data.
+    - The test data is used only during the final prediction step.
     """
-    Temel model 1: Ridge (L2 düzenlileştirmeli doğrusal model).
-    - Sabit terim (bias) sütunu eklenir.
-    - En iyi düzenlileştirme katsayısı (lambda) yalnızca doğrulama verisiyle seçilir.
-    - Test verisi yalnızca son tahmin aşamasında kullanılır.
-    """
+  
     Atr = np.c_[np.ones((len(Xtr), 1)), Xtr]
     Aval = np.c_[np.ones((len(Xval), 1)), Xval]
     Ate = np.c_[np.ones((len(Xte), 1)), Xte]
@@ -119,10 +115,11 @@ def fit_predict_ridge(Xtr, ytr, Xval, yval, Xte, lams=(1e-4, 1e-3, 1e-2, 1e-1, 1
 
 def fit_predict_knn(Xtr, ytr, Xval, yval, Xte, ks=(3, 5, 7, 9)):
     """
-    Temel model 2: k-En Yakın Komşu (kNN).
-    - Öklid uzaklığı ile en yakın k eğitim örneğinin ortalamasını alır.
-    - En uygun k komşu sayısı yalnızca doğrulama verisi (Xval, yval) ile seçilir.
+    Base Model 2: k-Nearest Neighbors (kNN).
+    - Calculates the average of the k nearest training examples using Euclidean distance.
+    - The optimal number of k neighbors is selected using only the validation data (Xval, yval).
     """
+  
     def _pred(X_eval, k):
         dists = np.sqrt(np.maximum(0.0, np.sum((X_eval[:, None, :] - Xtr[None, :, :]) ** 2, axis=2)))
         idx = np.argpartition(dists, k, axis=1)[:, :k]
@@ -140,10 +137,11 @@ def fit_predict_knn(Xtr, ytr, Xval, yval, Xte, ks=(3, 5, 7, 9)):
 
 def plot_convergence(histories, dataset_name, out_dir):
     """
-    Sezgisel algoritmaların (FNN-GSO, FNN-GA, FNN-PSO) yakınsama eğrilerini çizer.
-    X ekseni: Başlangıç popülasyonu dahil amaç fonksiyonu değerlendirme sayısı (FEs).
-    Y ekseni: O ana kadar bulunan en iyi doğrulama RMSE değeri.
+    Plots the convergence curves of heuristic algorithms.
+    X-axis: Number of objective function evaluations (FEs), including the initial population.
+    Y-axis: The best validation RMSE value found so far.
     """
+  
     plt.figure(figsize=(7, 4.5))
     for label, hist in histories.items():
         evals = np.arange(1, len(hist) + 1)
@@ -163,25 +161,25 @@ def plot_convergence(histories, dataset_name, out_dir):
 
 
 def main():
-    # Sonuç tabloları ve yakınsama grafikleri için çıktı klasörü oluştur
+    # Create an output folder for results tables and convergence plots
     out_dir = 'results_gso'
     os.makedirs(out_dir, exist_ok=True)
 
-    # Varsayılan ders yapılandırmasını yükle (kural sayısı, bütçe=320 FEs, tohumlar)
+    # Load the default course configuration (number of rules, budget=320 FEs, seeds)
     cfg = Config()
 
-    # İlk çalışan entegrasyon için seçilen 1 regresyon + 1 sınıflandırma veri seti
+    # 1 regression + 1 classification dataset selected for the first model integration
     target_names = {'energy_heating', 'seeds'}
     selected_datasets = [ex for ex in examples() if ex['name'] in target_names]
 
-    # Tekrarlanabilirlik için sabit başlangıç tohumu (seed)
+    # A fixed initial seed for reproducibility
     seed = cfg.seeds[0]
     summary_rows = []
 
     for ex in selected_datasets:
         print(f"\n================ Veri Seti: {ex['name']} ({ex['task']}) | Seed: {seed} ================")
 
-        # Sabit veri bölünmesini yükle; ölçekleme yalnızca eğitim verisinden öğrenilir
+       # Load fixed data splitting; scaling is learned solely from the training data
         data = prepare_data(**{k: v for k, v in ex.items() if k != 'name'})
         Xtr, ytr = data['Xtrain'], data['ytrain']
         Xval, yval = data['Xval'], data['yval']
@@ -211,8 +209,8 @@ def main():
                     f"| MacroF1={row['macro_f1']:.4f} "
                     f"| Süre={elapsed:.2f}s"
                 )
-                if model_name in ('FNN-GSO', 'FNN-GSODBO'):
-                    print(f"    [FNN-GSO Karışıklık Matrisi]:\n{m['confusion_matrix_verified']}")
+                if model_name in ('FNN-GSO', 'FNN-GSODBO', 'FNN-LGSO'):
+                    print(f"    [{model_name} Karışıklık Matrisi]:\n{m['confusion_matrix_verified']}")
             else:
                 m = regression_metrics_full(yte, pred)
                 row.update(
@@ -228,14 +226,14 @@ def main():
                 )
             summary_rows.append(row)
 
-        # --- 1) Temel Modeller (Ridge ve kNN) ---
+        # --- 1) Basic Models (Ridge and kNN) ---
         t0 = time.perf_counter()
         _record('Ridge', fit_predict_ridge(Xtr, ytr, Xval, yval, Xte), time.perf_counter() - t0)
 
         t0 = time.perf_counter()
         _record('kNN', fit_predict_knn(Xtr, ytr, Xval, yval, Xte), time.perf_counter() - t0)
 
-        # --- 2) Tek Başına Sinir Ağları (MLP, ELM, RVFL) ---
+        # --- 2) Single-Layer Neural Networks (MLP, ELM, RVFL) ---
         t0 = time.perf_counter()
         m_mlp = _extract_model(train_mlp(Xtr, ytr, Xval, yval, cfg, seed))
         _record('MLP', predict(m_mlp, Xte), time.perf_counter() - t0)
@@ -248,21 +246,21 @@ def main():
         m_rvfl = _extract_model(train_random_nn(Xtr, ytr, cfg, seed, direct=True))
         _record('RVFL', predict(m_rvfl, Xte), time.perf_counter() - t0)
 
-        # --- 3) Sezgisel Olmadan Eğitilen Aynı FNN Mimarisi (ANFIS - Gradyan Tabanlı) ---
+        # --- 3) The Same FNN Architecture Trained Without Heuristics (ANFIS - Gradient-Based) ---
         init_base = init_fnn(Xtr, cfg.rules, 1, seed)
         t0 = time.perf_counter()
         m_anfis = _extract_model(train_fnn(init_base, Xtr, ytr, Xval, yval, cfg))
         _record('ANFIS', predict(m_anfis, Xte), time.perf_counter() - t0)
 
-        # --- 4) Sezgisel Optimizasyonlu FNN Modelleri (FNN-GSO, FNN-GA, FNN-PSO) ---
-        # Tüm sezgisel yöntemler aynı başlangıç FNN yapısından ve aynı 320 FEs bütçesinden başlar
+        # --- 4) FNN Models with Heuristic Optimization ---
+        # All heuristic methods start with the same initial FNN architecture and the same budget of 320 FEs
         for name, opt_fn in [
-    ('FNN-GSO', optimizer_gso),
-    ('FNN-GSODBO', optimizer_gsodbo),
-    ('FNN-LGSO', optimizer_lgso),
-    ('FNN-GA', optimizer_ga),
-    ('FNN-PSO', optimizer_pso),
-]:
+            ('FNN-GSO', optimizer_gso),
+            ('FNN-GSODBO', optimizer_gsodbo),
+            ('FNN-LGSO', optimizer_lgso),
+            ('FNN-GA', optimizer_ga),
+            ('FNN-PSO', optimizer_pso),
+        ]:
             initial = init_fnn(Xtr, cfg.rules, 1, seed)
             t0 = time.perf_counter()
             model, search = train_meta_fnn(initial, Xtr, ytr, Xval, yval, cfg, seed, opt_fn)
@@ -270,10 +268,10 @@ def main():
             histories[name] = search['history']
             _record(name, predict(model, Xte), elapsed, evals=search['evals'])
 
-        # Üç sezgisel yöntemin yakınsama grafiğini kaydet
+        # Save the convergence graph for iterative methods
         plot_convergence(histories, ex['name'], out_dir)
 
-    # Tüm modellerin sayısal sonuçlarını raporlamada kullanmak üzere CSV'ye yaz
+    # Write to CSV to use the numerical results of all models in reporting
     csv_path = os.path.join(out_dir, 'summary_results.csv')
     with open(csv_path, 'w', newline='', encoding='utf-8') as f:
         writer = csv.DictWriter(f, fieldnames=list(summary_rows[0].keys()))
