@@ -135,29 +135,52 @@ def fit_predict_knn(Xtr, ytr, Xval, yval, Xte, ks=(3, 5, 7, 9)):
 
 
 def plot_convergence(histories, dataset_name, out_dir):
-    """
-    Plots the convergence curves of heuristic algorithms.
-    X-axis: Number of objective function evaluations (FEs), including the initial population.
-    Y-axis: The best validation RMSE value found so far.
-    """
-  
     plt.figure(figsize=(7, 4.5))
     for label, hist in histories.items():
         evals = np.arange(1, len(hist) + 1)
         plt.plot(evals, hist, linewidth=2, label=label)
-
-    plt.xlabel('Amaç Fonksiyonu Değerlendirme Sayısı (FEs)')
-    plt.ylabel('En İyi Doğrulama RMSE')
-    plt.title(f'Yakınsama Grafiği — {dataset_name}')
+    plt.xlabel('Function Evaluations (FEs)')
+    plt.ylabel('Best Validation RMSE')
+    plt.title(f'Convergence Curve — {dataset_name}')
     plt.grid(True, alpha=0.3)
     plt.legend()
     plt.tight_layout()
-
     out_path = os.path.join(out_dir, f'convergence_{dataset_name}.png')
     plt.savefig(out_path, dpi=200)
     plt.close()
-    print(f'  -> Grafik kaydedildi: {out_path}')
+    print(f'  -> Plot saved: {out_path}')
 
+
+def plot_confusion_matrix(cm, classes, model_name, dataset_name, out_dir):
+    cm = np.asarray(cm)
+    labels = [str(c) for c in classes]
+    fig, ax = plt.subplots(figsize=(5.5, 4.5))
+    im = ax.imshow(cm, cmap='Blues')
+    fig.colorbar(im, ax=ax)
+
+    ax.set_xticks(np.arange(len(labels)))
+    ax.set_yticks(np.arange(len(labels)))
+    ax.set_xticklabels(labels)
+    ax.set_yticklabels(labels)
+    ax.set_xlabel('Predicted Label')
+    ax.set_ylabel('True Label')
+    ax.set_title(f'Confusion Matrix — {model_name} ({dataset_name})')
+
+    thresh = cm.max() / 2.0 if cm.size > 0 else 0.0
+    for i in range(cm.shape[0]):
+        for j in range(cm.shape[1]):
+            ax.text(
+                j, i, str(cm[i, j]),
+                ha='center', va='center',
+                color='white' if cm[i, j] > thresh else 'black'
+            )
+
+    fig.tight_layout()
+    safe_model = model_name.lower().replace('-', '_')
+    out_path = os.path.join(out_dir, f'cm_{safe_model}_{dataset_name}.png')
+    fig.savefig(out_path, dpi=200)
+    plt.close(fig)
+    print(f'  -> Confusion matrix plot saved: {out_path}')
 
 def main():
     # Create an output folder for results tables and convergence plots
@@ -209,7 +232,8 @@ def main():
                     f"| Süre={elapsed:.2f}s"
                 )
                 if model_name in ('FNN-GSO', 'FNN-GSODBO', 'FNN-LGSO'):
-                    print(f"    [{model_name} Karışıklık Matrisi]:\n{m['confusion_matrix_verified']}")
+                  plot_confusion_matrix( m['confusion_matrix_verified'],data['classes'],model_name, ex['name'],out_dir,)
+                    
             else:
                 m = regression_metrics_full(yte, pred)
                 row.update(
