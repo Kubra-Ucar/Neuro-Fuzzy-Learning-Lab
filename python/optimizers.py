@@ -207,3 +207,87 @@ def optimizer_gsodbo(objective, lower, upper, initial, opts):
             history.append(best)
 
     return _result(best, xbest, history)
+
+
+
+
+#GSO Algoritmasına Levy Uçuşu eklendi.
+def _levy_step(rng, dim, beta=1.5):
+    """Mantegna yöntemi ile boyut bazlı Lévy uçuşu adım vektörü üretir."""
+    sigma_u = (
+        np.math.gamma(1.0 + beta)
+        * np.sin(np.pi * beta / 2.0)
+        / (np.math.gamma((1.0 + beta) / 2.0) * beta * (2.0 ** ((beta - 1.0) / 2.0)))
+    ) ** (1.0 / beta)
+    u = rng.normal(0.0, sigma_u, size=dim)
+    v = rng.normal(0.0, 1.0, size=dim)
+    return u / (np.abs(v) ** (1.0 / beta) + 1e-12)
+
+
+def optimizer_lgso(objective, lower, upper, initial, opts):
+    """
+    Lévy Flight Glider Snake Optimizer (LGSO)
+    ---------------------------------------
+    Ana iskelet : Glider Snake Optimizer (GSO)
+    Eklenen     : Süzülme/keşif fazında yerel minimumlardan kaçışı destekleyen
+                  uyarlanabilir Lévy uçuşu adımı.
+    Bütçe       : Ekstra amaç fonksiyonu çağrısı yapmadan max_evals (320 FEs) ile çalışır.
+    """
+    rng, pop, costs, best, xbest, history = _initialize(objective, lower, upper, initial, opts)
+    N, D = pop.shape
+    budget = opts['max_evals']
+    lo = np.asarray(lower, dtype=float)
+    hi = np.asarray(upper, dtype=float)
+    span = hi - lo
+
+    while len(history) < budget:
+        progress = len(history) / float(budget)
+        glide_factor = 2.0 * (1.0 - progress)
+
+        order = np.argsort(costs)
+        pop = pop[order]
+        costs = costs[order]
+
+        for i in range(N):
+            if len(history) >= budget:
+                break
+
+            prev_snake = xbest if i == 0 else pop[i - 1]
+
+            if rng.random() < 0.5:
+                r1 = rng.random(D)
+                r2 = rng.random(D)
+                wave = np.sin(2.0 * np.pi * r1)
+                drift = np.cos(2.0 * np.pi * r2)
+                levy = _levy_step(rng, D, beta=1.5) * span * 0.02
+                step = (
+                    glide_factor * wave * (xbest - pop[i])
+                    + glide_factor * drift * (prev_snake - pop[i])
+                    + glide_factor * levy
+                )
+                proposal = pop[i] + step
+            else:
+                r3 = rng.random(D)
+                r4 = rng.random(D)
+                proposal = (
+                    xbest
+                    + glide_factor * r3 * (xbest - pop[i])
+                    + (0.5 * glide_factor) * r4 * (prev_snake - pop[i])
+                )
+
+            proposal = np.clip(proposal, lo, hi)
+
+            value = float(objective(proposal.copy()))
+            if not np.isfinite(value):
+                raise ValueError('Nonfinite LGSO objective')
+
+            if value < costs[i]:
+                pop[i] = proposal
+                costs[i] = value
+                if value < best:
+                    best = value
+                    xbest = proposal.copy()
+
+            history.append(best)
+
+    return _result(best, xbest, history)
