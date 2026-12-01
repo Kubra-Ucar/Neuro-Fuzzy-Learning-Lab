@@ -232,4 +232,4 @@ Bu çalışma kapsamında temel `Neuro-Fuzzy-Learning-Lab` deposuna ek olarak **
 * **`python/04_fnn_gso.py`:** `energy_heating` (regresyon: MAE, RMSE, $R^2$) ve `seeds` (sınıflandırma: Accuracy, macro Precision, macro Recall, macro F1 ve karışıklık matrisi) veri setlerinde `Ridge`, `kNN`, `MLP`, `ELM`, `RVFL`, `ANFIS`, `FNN-GSO`, `FNN-GSODBO`, `FNN-LGSO`, `FNN-GA` ve `FNN-PSO` modellerini çalıştırır; sonuçları `results_gso/summary_results.csv` ve yakınsama grafiklerini `results_gso/` altına kaydeder.
 
 ```bash
-python python/04_fnn_gso.py
+
