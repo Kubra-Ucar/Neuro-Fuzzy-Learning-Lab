@@ -29,7 +29,7 @@ from course_core import (
     train_mlp, train_random_nn, train_fnn, train_meta_fnn,
     ridge_solve, predict, classification_metrics, rmse
 )
-from optimizers import optimizer_gso, optimizer_gsodbo, optimizer_ga, optimizer_pso
+from optimizers import optimizer_gso, optimizer_gsodbo, optimizer_lgso, optimizer_ga, optimizer_pso
 
 
 def _extract_model(res):
@@ -259,6 +259,7 @@ def main():
         for name, opt_fn in [
     ('FNN-GSO', optimizer_gso),
     ('FNN-GSODBO', optimizer_gsodbo),
+    ('FNN-LGSO', optimizer_lgso),
     ('FNN-GA', optimizer_ga),
     ('FNN-PSO', optimizer_pso),
 ]:
