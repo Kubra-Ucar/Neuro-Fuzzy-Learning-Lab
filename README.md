@@ -217,4 +217,21 @@ Python tarafında `student_example.py`, çalışan PSO bağlantısını gösteri
 Her sezgisel aynı `objective, lower, upper, initial, opts` arayüzünü kullanır.
 
 Ödev kapsamı ve makale beklentisi `ODEV_YONERGESI.md`, ders anlatım akışı
-`DERS_AKISI.md` içindedir.
+`DERS_AKISI.md` içindedir
+
+
+
+
+# Hibrid Zeki Sistemler — üç aşamalı ders kodu
+
+## Öğrenci Katkısı: GSO, GSODBO ve LGSO Entegrasyonu
+
+Bu çalışma kapsamında temel `Neuro-Fuzzy-Learning-Lab` deposuna ek olarak **Glider Snake Optimizer (GSO)** ve iki geliştirilmiş türevi (`optimizer_gsodbo` ve `optimizer_lgso`) ortak arayüz ve sabit **320 Fitness Evaluations (FEs)** bütçesi korunarak `python/optimizers.py` içine eklendi ve `python/04_fnn_gso.py` betiğiyle değerlendirildi:
+
+* **`optimizer_gso` (`FNN-GSO`):** Çift kılavuzlu (`xbest` ve `prev_snake`) sinüzoidal süzülme (keşif) ve iniş (sömürü) fazlarına sahip temel GSO uygulaması.
+* **`optimizer_gsodbo` (`FNN-GSODBO`):** GSO ana iskeletine Dung Beetle Optimizer (DBO) mekanizmalarının eklendiği hibrit sürüm (en kötü çözümden kaçış itme terimi, `xbest` etrafında dinamik daralan sömürü sınırları ve en zayıf %20 birey için hırsız yerel arama adımı).
+* **`optimizer_lgso` (`FNN-LGSO`):** GSO süzülme/keşif fazına Mantegna yöntemiyle üretilen ve süzülme katsayısıyla ölçeklenen Lévy uçuşu sıçrama adımı ekleyen sürüm (`math.gamma` ile NumPy 2.x uyumlu).
+* **`python/04_fnn_gso.py`:** `energy_heating` (regresyon: MAE, RMSE, $R^2$) ve `seeds` (sınıflandırma: Accuracy, macro Precision, macro Recall, macro F1 ve karışıklık matrisi) veri setlerinde `Ridge`, `kNN`, `MLP`, `ELM`, `RVFL`, `ANFIS`, `FNN-GSO`, `FNN-GSODBO`, `FNN-LGSO`, `FNN-GA` ve `FNN-PSO` modellerini çalıştırır; sonuçları `results_gso/summary_results.csv` ve yakınsama grafiklerini `results_gso/` altına kaydeder.
+
+```bash
+python python/04_fnn_gso.py
