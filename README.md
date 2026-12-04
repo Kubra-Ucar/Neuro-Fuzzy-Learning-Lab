@@ -224,12 +224,22 @@ Her sezgisel aynı `objective, lower, upper, initial, opts` arayüzünü kullan�
 
 ## Öğrenci Katkısı: GSO, GSODBO ve LGSO Entegrasyonu
 
-Bu çalışma kapsamında temel `Neuro-Fuzzy-Learning-Lab` deposuna ek olarak **Glider Snake Optimizer (GSO)** ve iki geliştirilmiş türevi (`optimizer_gsodbo` ve `optimizer_lgso`) ortak arayüz ve sabit **320 Fitness Evaluations (FEs)** bütçesi korunarak `python/optimizers.py` içine eklendi ve `python/04_fnn_gso.py` betiğiyle değerlendirildi:
+Bu çalışma, **Hibrid Zeki Sistemler** dersi kapsamında, Prof. Dr. Uğur Yüzgeç tarafından paylaşılan **Neuro-Fuzzy-Learning-Lab** başlangıç deposu temel alınarak **Kübra Uçar** tarafından geliştirilmiştir.
 
-* **`optimizer_gso` (`FNN-GSO`):** Çift kılavuzlu (`xbest` ve `prev_snake`) sinüzoidal süzülme (keşif) ve iniş (sömürü) fazlarına sahip temel GSO uygulaması.
-* **`optimizer_gsodbo` (`FNN-GSODBO`):** GSO ana iskeletine Dung Beetle Optimizer (DBO) mekanizmalarının eklendiği hibrit sürüm (en kötü çözümden kaçış itme terimi, `xbest` etrafında dinamik daralan sömürü sınırları ve en zayıf %20 birey için hırsız yerel arama adımı).
-* **`optimizer_lgso` (`FNN-LGSO`):** GSO süzülme/keşif fazına Mantegna yöntemiyle üretilen ve süzülme katsayısıyla ölçeklenen Lévy uçuşu sıçrama adımı ekleyen sürüm (`math.gamma` ile NumPy 2.x uyumlu).
-* **`python/04_fnn_gso.py`:** `energy_heating` (regresyon: MAE, RMSE, $R^2$) ve `seeds` (sınıflandırma: Accuracy, macro Precision, macro Recall, macro F1 ve karışıklık matrisi) veri setlerinde `Ridge`, `kNN`, `MLP`, `ELM`, `RVFL`, `ANFIS`, `FNN-GSO`, `FNN-GSODBO`, `FNN-LGSO`, `FNN-GA` ve `FNN-PSO` modellerini çalıştırır; sonuçları `results_gso/summary_results.csv` ve yakınsama grafiklerini `results_gso/` altına kaydeder.
+### Eklenen ve Değiştirilen Bölümler
+
+- **`python/optimizers.py` (Güncellendi):** Ortak optimizasyon arayüzü ve sabit **320 Fitness Evaluations (FEs)** bütçesi korunarak aşağıdaki üç optimizer eklendi:
+  - **`optimizer_gso` (`FNN-GSO`):** Çift kılavuzlu (`xbest` ve `prev_snake`) sinüzoidal süzülme (keşif) ve iniş (sömürü) fazlarına sahip temel GSO uygulaması.
+  - **`optimizer_gsodbo` (`FNN-GSODBO`):** GSO ana iskeletine Dung Beetle Optimizer (DBO) mekanizmalarının eklendiği hibrit sürüm (en kötü çözümden kaçış itme terimi, `xbest` etrafında dinamik daralan sömürü sınırları ve en zayıf %20 birey için hırsız yerel arama adımı).
+  - **`optimizer_lgso` (`FNN-LGSO`):** GSO süzülme/keşif fazına Mantegna yöntemiyle üretilen ve süzülme katsayısıyla ölçeklenen Lévy uçuşu sıçrama adımı ekleyen sürüm (`math.gamma` ile NumPy 2.x uyumlu).
+- **`python/04_fnn_gso.py` (Eklendi):** Sabit veri bölünmeleri ve `seed = 11` kullanılarak `energy_heating` (regresyon: `MAE`, `RMSE`, `R²`) ve `seeds` (sınıflandırma: `Accuracy`, `macro Precision`, `macro Recall`, `macro F1` ve karışıklık matrisi) veri setlerinde `Ridge`, `kNN`, `MLP`, `ELM`, `RVFL`, `ANFIS`, `FNN-GSO`, `FNN-GSODBO`, `FNN-LGSO`, `FNN-GA` ve `FNN-PSO` modellerini karşılaştırır.
+- **`README.md` (Güncellendi):** Başlangıç deposuna atıf, kurulum/çalıştırma adımları ve eklenen/değiştirilen bölümler belgelendi.
+
+### Kurulum ve Çalıştırma
+
+```bash
+pip install -r python/requirements.txt
+python python/04_fnn_gso.py
 
 
 
