@@ -145,8 +145,8 @@ def _write_csv(path, rows):
 
 
 def main(
-    seoul_csv="data/external/SeoulBikeData.csv",
-    dropout_csv="data/external/students_dropout.csv",
+    seoul_csv="data/SeoulBikeData.csv",
+    dropout_csv="data/external/academicsuccess.csv",
     seoul_max_rows=2000,
     run_multi_seed=False,
 ):
