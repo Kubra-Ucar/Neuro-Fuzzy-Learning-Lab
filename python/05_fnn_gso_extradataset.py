@@ -1,4 +1,4 @@
-"""Ek veri setleri (Seoul Bike Sharing Demand & Students Dropout) için ön işleme ve benchmark."""
+"""Preprocessing of the extra datasets (Seoul Bike Sharing Demand & Students Dropout) and benchmark on all datasets."""
 import csv
 import importlib.util
 import os
@@ -13,6 +13,7 @@ if CURRENT_DIR not in sys.path:
 
 from course_core import (
     Config,
+    examples,
     prepare_data,
     init_fnn,
     train_fnn,
@@ -31,7 +32,7 @@ from optimizers import (
 
 
 def _load_base_benchmark():
-    """04_fnn_gso.py içindeki yardımcı metrik ve baseline fonksiyonlarını yükler."""
+    """Load the metric and baseline helper functions from 04_fnn_gso.py."""
     path = os.path.join(CURRENT_DIR, "04_fnn_gso.py")
     spec = importlib.util.spec_from_file_location("fnn_gso_base", path)
     mod = importlib.util.module_from_spec(spec)
@@ -40,8 +41,8 @@ def _load_base_benchmark():
 
 
 def preprocess_seoul_bike(raw_csv_path, out_csv_path, max_rows=None):
-    """Seoul Bike Sharing Demand CSV'sini sayısal ve eksiksiz formata çevirir."""
-    # UCI dosyalarında bazen latin1/cp1252 kodlama gerekir
+    """Convert the Seoul Bike Sharing Demand CSV into a numeric format with no missing values."""
+    # UCI files sometimes require latin1/cp1252 encoding
     try:
         df = pd.read_csv(raw_csv_path, encoding="utf-8")
     except UnicodeDecodeError:
@@ -60,21 +61,21 @@ def preprocess_seoul_bike(raw_csv_path, out_csv_path, max_rows=None):
         df["day_of_week"] = dt.dt.dayofweek.fillna(0).astype(float)
         df = df.drop(columns=[date_col])
 
-    # Kategorik sütunları güvenli sayısal koda çevir
+    # Convert categorical columns to numeric codes safely
     for col in df.columns:
         if col == target_col:
             continue
-        if df[col].dtype == object or str(df[col].dtype) == "category":
+        if not pd.api.types.is_numeric_dtype(df[col]):
             df[col] = pd.Categorical(df[col].astype(str).str.strip()).codes.astype(float)
 
     df[target_col] = pd.to_numeric(df[target_col], errors="coerce")
     df = df.dropna().reset_index(drop=True)
 
-    # İsteğe bağlı alt örnekleme (çoklu seed süresini kontrol altında tutmak için)
+    # Optional subsampling (keeps the multi-seed runtime under control)
     if max_rows is not None and len(df) > max_rows:
         df = df.iloc[:max_rows].reset_index(drop=True)
 
-    # Hedefi en sona al
+    # Move the target to the last column
     feature_cols = [c for c in df.columns if c != target_col]
     ordered = df[feature_cols + [target_col]].astype(float)
 
@@ -93,8 +94,8 @@ def preprocess_seoul_bike(raw_csv_path, out_csv_path, max_rows=None):
 
 
 def preprocess_students_dropout(raw_csv_path, out_csv_path):
-    """Students Dropout CSV'sini (virgül veya noktalı virgül) sayısal formata çevirir."""
-    # UCI dosyası genelde ';' ayırıcılıdır
+    """Convert the Students Dropout CSV (comma or semicolon separated) into a numeric format."""
+    # The UCI file usually uses ';' as the delimiter
     with open(raw_csv_path, "r", encoding="utf-8-sig", errors="replace") as f:
         first_line = f.readline()
     sep = ";" if first_line.count(";") > first_line.count(",") else ","
@@ -105,7 +106,7 @@ def preprocess_students_dropout(raw_csv_path, out_csv_path):
     target_col = next((c for c in df.columns if c.lower() == "target"), df.columns[-1])
     label_map = {"Dropout": 0, "Enrolled": 1, "Graduate": 2}
 
-    if df[target_col].dtype == object:
+    if not pd.api.types.is_numeric_dtype(df[target_col]):
         y_num = df[target_col].astype(str).str.strip().map(label_map)
         if y_num.isna().any():
             y_num = pd.Categorical(df[target_col].astype(str).str.strip()).codes
@@ -114,7 +115,7 @@ def preprocess_students_dropout(raw_csv_path, out_csv_path):
     for col in df.columns:
         if col == target_col:
             continue
-        if df[col].dtype == object or str(df[col].dtype) == "category":
+        if not pd.api.types.is_numeric_dtype(df[col]):
             df[col] = pd.Categorical(df[col].astype(str).str.strip()).codes.astype(float)
 
     df = df.dropna().reset_index(drop=True)
@@ -155,7 +156,8 @@ def main(
     proc_dir = os.path.join(out_dir, "processed")
     os.makedirs(out_dir, exist_ok=True)
 
-    datasets = []
+    # The six core datasets of the repository (with their saved fixed splits)
+    datasets = list(examples())
     if os.path.exists(seoul_csv):
         datasets.append(
             preprocess_seoul_bike(
@@ -177,24 +179,22 @@ def main(
     else:
         print(f"[Uyarı] Dosya bulunamadı, atlandı: {dropout_csv}")
 
-    if not datasets:
-        raise FileNotFoundError("Hiçbir ek veri seti dosyası bulunamadı.")
-
-    cfg = Config()
-    seeds = list(cfg.seeds) if run_multi_seed else [cfg.seeds[0]]
+    # Config() holds a single seed; repeated experiments need the "repeated" profile (11-20)
+    cfg = Config.for_profile("repeated") if run_multi_seed else Config()
+    seeds = list(cfg.seeds)
     primary_seed = seeds[0]
     summary_rows = []
 
     for seed in seeds:
         for ex in datasets:
-            print(f"\n=== [EXTRA] {ex['name']} ({ex['task']}) | Seed: {seed} ===")
+            print(f"\n=== {ex['name']} ({ex['task']}) | Seed: {seed} ===")
             data = prepare_data(
                 path=ex["path"],
                 features=ex["features"],
                 target=ex["target"],
                 categorical=ex["categorical"],
                 task=ex["task"],
-                split_file=None,
+                split_file=ex["split_file"],
                 seed=seed,
             )
             Xtr, ytr = data["Xtrain"], data["ytrain"]
@@ -322,4 +322,4 @@ def main(
 
 
 if __name__ == "__main__":
-    main(run_multi_seed=False)
+    main(run_multi_seed=True)
