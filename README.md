@@ -220,26 +220,199 @@ Her sezgisel aynı `objective, lower, upper, initial, opts` arayüzünü kullan�
 `DERS_AKISI.md` içindedir
 
 
-
-
 ## Öğrenci Katkısı: GSO, GSODBO ve LGSO Entegrasyonu
-
+ 
 Bu çalışma, **Hibrid Zeki Sistemler** dersi kapsamında, Prof. Dr. Uğur Yüzgeç tarafından paylaşılan **Neuro-Fuzzy-Learning-Lab** başlangıç deposu temel alınarak **Kübra Uçar** tarafından geliştirilmiştir.
-
-### Eklenen ve Değiştirilen Bölümler
-
-- **`python/optimizers.py` (Güncellendi):** Ortak optimizasyon arayüzü ve sabit **320 Fitness Evaluations (FEs)** bütçesi korunarak aşağıdaki üç optimizer eklendi:
-  - **`optimizer_gso` (`FNN-GSO`):** Çift kılavuzlu (`xbest` ve `prev_snake`) sinüzoidal süzülme (keşif) ve iniş (sömürü) fazlarına sahip temel GSO uygulaması.
-  - **`optimizer_gsodbo` (`FNN-GSODBO`):** GSO ana iskeletine Dung Beetle Optimizer (DBO) mekanizmalarının eklendiği hibrit sürüm (en kötü çözümden kaçış itme terimi, `xbest` etrafında dinamik daralan sömürü sınırları ve en zayıf %20 birey için hırsız yerel arama adımı).
-  - **`optimizer_lgso` (`FNN-LGSO`):** GSO süzülme/keşif fazına Mantegna yöntemiyle üretilen ve süzülme katsayısıyla ölçeklenen Lévy uçuşu sıçrama adımı ekleyen sürüm (`math.gamma` ile NumPy 2.x uyumlu).
-- **`python/04_fnn_gso.py` (Eklendi):** Sabit veri bölünmeleri ve `seed = 11` kullanılarak `energy_heating` (regresyon: `MAE`, `RMSE`, `R²`) ve `seeds` (sınıflandırma: `Accuracy`, `macro Precision`, `macro Recall`, `macro F1` ve karışıklık matrisi) veri setlerinde `Ridge`, `kNN`, `MLP`, `ELM`, `RVFL`, `ANFIS`, `FNN-GSO`, `FNN-GSODBO`, `FNN-LGSO`, `FNN-GA` ve `FNN-PSO` modellerini karşılaştırır.
-- **`README.md` (Güncellendi):** Başlangıç deposuna atıf, kurulum/çalıştırma adımları ve eklenen/değiştirilen bölümler belgelendi.
-
-### Kurulum ve Çalıştırma
-
+ 
+### Eklenen ve değiştirilen dosyalar
+ 
+| Dosya | Durum | Yapılan iş |
+|---|---|---|
+| `python/optimizers.py` | Güncellendi | `optimizer_gso`, `optimizer_gsodbo`, `optimizer_lgso` eklendi |
+| `python/04_fnn_gso.py` | Eklendi | Altı temel veri setinde 11 modelin karşılaştırması |
+| `python/05_fnn_gso_extradataset.py` | Eklendi | İki ek verinin ön işlemesi ve sekiz veri setinde karşılaştırma |
+| `data/SeoulBikeData.csv`, `data/academicsuccess.csv` | Eklendi | Ek ham veriler |
+| `python/requirements.txt` | Güncellendi | `pandas` bağımlılığı eklendi |
+| `README.md` | Güncellendi | Bu bölüm |
+ 
+`python/course_core.py` üzerinde yukarıdaki güncellemeler sırasında değişiklik yapılmadı.
+ 
+#### Optimizer'lar
+ 
+Hepsi ortak `objective, lower, upper, initial, opts` arayüzünü, 16 bireyi ve başlatma dahil **320 fitness çağrısını** kullanır.
+ 
+- **`FNN-GSO`:** `xbest` ve `prev_snake` kılavuzlu, sinüzoidal süzülme ve lider çevresinde sömürü hareketleri. **Glider Snake Optimizer'dan esinlenen basitleştirilmiş bir varyanttır; yayımlanmış algoritmanın (El-kenawy ve ark., 2026) birebir uygulaması değildir.** Adım katsayısı ve hareket denklemleri farklıdır, açgözlü seçim kullanır, zayıf birey değiştirme aşaması yoktur.
+- **`FNN-GSODBO`:** Dung Beetle Optimizer'dan alınan üç mekanizma: en kötü çözümden uzaklaşma terimi, `xbest` etrafında daralan sömürü sınırları ve son 4 bireye (16'da 4, %25) uygulanan hırsız araması.
+- **`FNN-LGSO`:** Süzülme hareketine Mantegna yöntemiyle üretilen (beta = 1,5) Lévy adımı ekler.
+ 
+#### Sonradan yapılan düzeltmeler
+ 
+- **Çoklu seed:** `Config()` yalnızca seed 11 içerdiği için `run_multi_seed=True` tek deney çalıştırıyordu. `04` ve `05` artık `Config.for_profile("repeated")` ile seed 11–20 kullanır.
+- **`05` kapsamı:** Yalnızca iki ek veri çalışıyordu; artık sekiz veri setinin tamamı tek çalıştırmada işlenir.
+- **pandas 3 uyumu:** `05` içindeki metin sütunu kontrolü `is_numeric_dtype` ile yapılır.
+- **kNN belleği:** Uzaklıklar 256'lık bloklarla hesaplanır.
+- **GSODBO:** `xworst = pop[-1].copy()` ile görünüm yerine bağımsız kopya kullanılır (sonuçları değiştirmez).
+- **Açıklamalar:** `04`, `05` ve `optimizers.py` içindeki bazı açıklamalar güncellendi; `05` yorumları İngilizceye çevrildi.
+ 
+### Deney düzeni
+ 
+| Veri seti | Görev | Örnek / ham girdi | Bölme |
+|---|---|---|---|
+| Energy (heating) | Regresyon | 768 / 8 (one-hot sonrası 16) | Kayıtlı, sabit |
+| Airfoil | Regresyon | 1503 / 5 | Kayıtlı, sabit |
+| Yacht | Regresyon | 308 / 6 | Kayıtlı, sabit |
+| Wine | Sınıflandırma (3) | 178 / 13 | Kayıtlı, sabit |
+| Seeds | Sınıflandırma (3) | 210 / 7 | Kayıtlı, sabit |
+| Sonar | Sınıflandırma (2) | 208 / 60 | Kayıtlı, sabit |
+| Seoul Bike | Regresyon | ilk 2000 satır / 14 | Her seed'de yeni 60/20/20 |
+| Students Dropout | Sınıflandırma (3) | 4424 / 36 | Her seed'de yeni 60/20/20, tabakalı |
+ 
+Modeller: Ridge, kNN, MLP, ELM, RVFL, ANFIS, FNN-GSO, FNN-GSODBO, FNN-LGSO, FNN-GA, FNN-PSO. FNN modellerinde 6 kurallı TSK-1 kullanılır. Ölçekleme yalnızca eğitim verisinden öğrenilir; fitness doğrulama RMSE'sidir ve test verisi model seçiminde kullanılmaz.
+ 
+### Kurulum
+ 
+Komutlar deponun ana klasöründen çalıştırılır (Python 3.10 veya üzeri).
+ 
 ```bash
+python -m venv .venv
+# Windows
+.venv\Scripts\activate
+# Linux / macOS
+source .venv/bin/activate
+ 
 pip install -r python/requirements.txt
-python python/04_fnn_gso.py
+```
+ 
+### Hangi kod hangi sonucu üretir
+ 
+| Komut | Kapsam | Çıktı klasörü |
+|---|---|---|
+| `python python/05_fnn_gso_extradataset.py` | **8 veri seti, 10 seed (aşağıdaki tüm tablolar)** | `results_gso_extra/` |
+| `python python/04_fnn_gso.py` | Yalnızca 6 temel veri seti, 10 seed | `results_gso_all/` |
+ 
+Aşağıdaki sonuçlar için yalnızca `05` yeterlidir. `05`, metrik fonksiyonlarını `04` dosyasından yüklediği için iki dosya da aynı klasörde bulunmalıdır. İki çekirdekli, GPU'suz bir makinede `05` yaklaşık yarım saat sürer. Tek seed'lik hızlı deneme için dosyanın son satırında `run_multi_seed=False` yapın.
+ 
+| `05` çıktısı | `04` çıktısı | İçerik |
+|---|---|---|
+| `extra_results_raw.csv` | `summary_results_raw.csv` | Her veri, model ve seed için ayrı satır |
+| `extra_results_mean_std.csv` | `summary_results_mean_std.csv` | Ortalama ve standart sapma |
+| `convergence_*_seed11.png` | aynı adlar | Sezgisel modellerin yakınsama eğrileri |
+| `cm_fnn_*_seed11.png` | aynı adlar | GSO ailesinin karışıklık matrisleri |
+| `processed/` | yok | Sayısala çevrilmiş ek veriler |
+ 
+Aynı komut yeniden çalıştırıldığında dosyaların üzerine yazılır.
+ 
+### Beklenen sonuçlar (10 seed, ortalama ± standart sapma)
+ 
+**Test RMSE (düşük olan iyi)**
+ 
+| Model | Energy | Airfoil | Yacht | Seoul |
+|---|---:|---:|---:|---:|
+| Ridge | 2.73 ± 0.00 | 4.85 ± 0.00 | 10.06 ± 0.00 | 112.51 ± 8.45 |
+| kNN | 3.54 ± 0.00 | 3.24 ± 0.00 | 11.01 ± 0.00 | 104.99 ± 8.31 |
+| MLP | 2.62 ± 0.18 | 3.62 ± 0.14 | 4.23 ± 0.41 | 94.48 ± 9.29 |
+| ELM | 3.40 ± 0.16 | 4.11 ± 0.13 | 9.29 ± 1.16 | 111.27 ± 8.61 |
+| RVFL | 2.74 ± 0.04 | 4.00 ± 0.15 | 8.83 ± 1.41 | 110.94 ± 7.07 |
+| ANFIS | 0.75 ± 0.37 | 2.57 ± 0.12 | 1.13 ± 0.43 | 80.47 ± 10.71 |
+| FNN-GSO | 2.18 ± 0.73 | 3.66 ± 0.22 | 3.26 ± 2.92 | 101.58 ± 7.51 |
+| FNN-GSODBO | 1.82 ± 0.34 | 3.29 ± 0.30 | 2.25 ± 0.84 | 95.04 ± 3.71 |
+| FNN-LGSO | 2.09 ± 0.21 | 3.48 ± 0.21 | 3.28 ± 1.40 | 101.05 ± 11.10 |
+| FNN-GA | 1.71 ± 0.40 | 3.65 ± 0.22 | 3.04 ± 0.82 | 102.69 ± 9.38 |
+| FNN-PSO | 1.49 ± 0.23 | 3.28 ± 0.25 | 1.86 ± 0.47 | 96.67 ± 7.92 |
+ 
+**Test MAE (düşük olan iyi)**
+ 
+| Model | Energy | Airfoil | Yacht | Seoul |
+|---|---:|---:|---:|---:|
+| Ridge | 1.88 ± 0.00 | 3.75 ± 0.00 | 8.34 ± 0.00 | 77.67 ± 4.26 |
+| kNN | 2.60 ± 0.00 | 2.43 ± 0.00 | 6.10 ± 0.00 | 68.32 ± 4.58 |
+| MLP | 1.81 ± 0.09 | 2.71 ± 0.08 | 2.83 ± 0.26 | 64.74 ± 4.39 |
+| ELM | 2.58 ± 0.17 | 3.10 ± 0.08 | 6.84 ± 0.68 | 77.48 ± 3.98 |
+| RVFL | 1.88 ± 0.05 | 3.02 ± 0.12 | 6.39 ± 1.08 | 76.61 ± 3.16 |
+| ANFIS | 0.50 ± 0.22 | 1.98 ± 0.10 | 0.73 ± 0.22 | 54.20 ± 7.63 |
+| FNN-GSO | 1.41 ± 0.22 | 2.75 ± 0.11 | 1.93 ± 0.79 | 70.73 ± 4.65 |
+| FNN-GSODBO | 1.25 ± 0.18 | 2.50 ± 0.22 | 1.58 ± 0.47 | 66.20 ± 3.00 |
+| FNN-LGSO | 1.42 ± 0.12 | 2.69 ± 0.15 | 2.23 ± 0.73 | 69.96 ± 6.10 |
+| FNN-GA | 1.22 ± 0.25 | 2.76 ± 0.16 | 1.87 ± 0.37 | 71.32 ± 5.36 |
+| FNN-PSO | 1.07 ± 0.16 | 2.54 ± 0.17 | 1.31 ± 0.34 | 67.93 ± 5.59 |
+ 
+**Test R² (yüksek olan iyi)**
+ 
+| Model | Energy | Airfoil | Yacht | Seoul |
+|---|---:|---:|---:|---:|
+| Ridge | 0.930 ± 0.000 | 0.477 ± 0.000 | 0.564 ± 0.000 | 0.371 ± 0.056 |
+| kNN | 0.882 ± 0.000 | 0.766 ± 0.000 | 0.477 ± 0.000 | 0.452 ± 0.060 |
+| MLP | 0.935 ± 0.009 | 0.708 ± 0.022 | 0.922 ± 0.016 | 0.557 ± 0.050 |
+| ELM | 0.891 ± 0.010 | 0.623 ± 0.023 | 0.622 ± 0.091 | 0.385 ± 0.058 |
+| RVFL | 0.929 ± 0.002 | 0.643 ± 0.027 | 0.656 ± 0.104 | 0.387 ± 0.058 |
+| ANFIS | 0.994 ± 0.007 | 0.853 ± 0.014 | 0.994 ± 0.005 | 0.672 ± 0.081 |
+| FNN-GSO | 0.951 ± 0.039 | 0.701 ± 0.037 | 0.921 ± 0.170 | 0.486 ± 0.060 |
+| FNN-GSODBO | 0.968 ± 0.013 | 0.758 ± 0.045 | 0.975 ± 0.022 | 0.549 ± 0.050 |
+| FNN-LGSO | 0.959 ± 0.008 | 0.730 ± 0.032 | 0.946 ± 0.052 | 0.491 ± 0.085 |
+| FNN-GA | 0.971 ± 0.012 | 0.703 ± 0.036 | 0.957 ± 0.021 | 0.474 ± 0.071 |
+| FNN-PSO | 0.979 ± 0.006 | 0.759 ± 0.038 | 0.984 ± 0.008 | 0.534 ± 0.062 |
+ 
+**Test Accuracy, % (yüksek olan iyi)**
+ 
+| Model | Wine | Seeds | Sonar | Dropout |
+|---|---:|---:|---:|---:|
+| Ridge | 100.0 ± 0.0 | 92.9 ± 0.0 | 74.4 ± 0.0 | 75.3 ± 1.0 |
+| kNN | 100.0 ± 0.0 | 92.9 ± 0.0 | 81.4 ± 0.0 | 70.2 ± 1.0 |
+| MLP | 100.0 ± 0.0 | 95.2 ± 0.0 | 73.7 ± 3.1 | 76.1 ± 1.1 |
+| ELM | 97.4 ± 3.0 | 93.6 ± 1.1 | 73.5 ± 4.7 | 71.1 ± 1.5 |
+| RVFL | 97.2 ± 5.6 | 93.3 ± 1.5 | 68.8 ± 7.3 | 75.3 ± 0.9 |
+| ANFIS | 99.5 ± 1.1 | 93.6 ± 1.1 | 77.7 ± 5.7 | 75.3 ± 1.1 |
+| FNN-GSO | 97.7 ± 2.5 | 95.0 ± 2.9 | 74.2 ± 6.5 | 75.1 ± 0.9 |
+| FNN-GSODBO | 97.2 ± 3.9 | 95.5 ± 1.8 | 74.7 ± 4.0 | 75.4 ± 1.0 |
+| FNN-LGSO | 98.2 ± 2.7 | 95.0 ± 1.8 | 73.7 ± 4.5 | 75.4 ± 1.1 |
+| FNN-GA | 96.2 ± 4.0 | 93.3 ± 2.5 | 75.3 ± 3.7 | 74.9 ± 0.7 |
+| FNN-PSO | 97.4 ± 3.0 | 94.3 ± 1.2 | 76.7 ± 4.2 | 75.3 ± 1.1 |
+ 
+**Test Macro-F1, % (yüksek olan iyi)**
+ 
+| Model | Wine | Seeds | Sonar | Dropout |
+|---|---:|---:|---:|---:|
+| Ridge | 100.0 ± 0.0 | 92.8 ± 0.0 | 74.4 ± 0.0 | 61.3 ± 1.7 |
+| kNN | 100.0 ± 0.0 | 92.8 ± 0.0 | 80.9 ± 0.0 | 59.1 ± 1.5 |
+| MLP | 100.0 ± 0.0 | 95.2 ± 0.0 | 73.4 ± 3.2 | 65.7 ± 1.9 |
+| ELM | 97.5 ± 2.9 | 93.5 ± 1.2 | 73.1 ± 4.8 | 55.2 ± 2.6 |
+| RVFL | 97.4 ± 5.2 | 93.3 ± 1.5 | 68.6 ± 7.5 | 62.6 ± 1.7 |
+| ANFIS | 99.5 ± 1.1 | 93.5 ± 1.2 | 77.5 ± 5.8 | 65.9 ± 1.3 |
+| FNN-GSO | 97.8 ± 2.4 | 95.0 ± 2.9 | 74.0 ± 6.6 | 61.8 ± 1.9 |
+| FNN-GSODBO | 97.2 ± 3.7 | 95.5 ± 1.8 | 74.3 ± 4.3 | 63.4 ± 1.6 |
+| FNN-LGSO | 98.2 ± 2.7 | 95.0 ± 1.8 | 73.5 ± 4.8 | 62.7 ± 2.1 |
+| FNN-GA | 96.2 ± 4.0 | 93.3 ± 2.5 | 75.2 ± 3.6 | 62.7 ± 1.5 |
+| FNN-PSO | 97.4 ± 2.9 | 94.3 ± 1.2 | 76.4 ± 4.5 | 63.4 ± 2.6 |
+ 
+Macro Precision ve macro Recall değerleri CSV dosyalarındadır.
+ 
+**8 veri setinde ortalama sıra** (regresyonda RMSE, sınıflandırmada accuracy)
+ 
+| Model | Ortalama sıra |
+|---|---:|
+| ANFIS | 2.69 |
+| FNN-GSODBO | 3.94 |
+| FNN-PSO | 4.19 |
+| MLP | 4.44 |
+| FNN-LGSO | 5.12 |
+| FNN-GSO | 6.19 |
+| FNN-GA | 6.69 |
+| kNN | 7.06 |
+| Ridge | 8.06 |
+| RVFL | 8.50 |
+| ELM | 9.12 |
+ 
+Gradyanla eğitilen ANFIS genel sıralamada birincidir. GSO ailesinde en iyisi FNN-GSODBO'dur; beş sezgisel model arasındaki farklar istatistiksel olarak anlamlı bulunmamıştır.
+ 
+### Tekrarlanabilirlik notları
+ 
+- Test ortamı: Python 3.13, NumPy 2.5.5, pandas 3.1.2, Matplotlib 3.11.2, CPU. Farklı sürüm veya donanımda son basamaklar değişebilir; süreler makineye bağlıdır.
+- Altı temel veride standart sapma yalnızca model ve optimizasyon rastgeleliğini, iki ek veride ayrıca bölme farkını yansıtır.
+- Seoul'un ilk 2000 satırı yalnızca kış dönemini (Aralık 2017 – Şubat 2018) kapsar. Tüm veri için `seoul_max_rows=None` kullanılabilir; sonuçlar değişir.
+- Ek verilerdeki kategorik sütunlar one-hot yerine tamsayı koduyla verilir.
+- Ortalama sıra tablosu, istatistik testleri ve bildirideki şekiller bu iki script tarafından üretilmez; sıra ve testler ortalama sonuçlardan ayrıca hesaplanmıştır.
+
+
 
 
 
