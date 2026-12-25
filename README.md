@@ -269,6 +269,24 @@ Hepsi ortak `objective, lower, upper, initial, opts` arayüzünü, 16 bireyi ve 
  
 Modeller: Ridge, kNN, MLP, ELM, RVFL, ANFIS, FNN-GSO, FNN-GSODBO, FNN-LGSO, FNN-GA, FNN-PSO. FNN modellerinde 6 kurallı TSK-1 kullanılır. Ölçekleme yalnızca eğitim verisinden öğrenilir; fitness doğrulama RMSE'sidir ve test verisi model seçiminde kullanılmaz.
  
+#### Eklenen veri setleri: kaynak, atıf ve lisans
+ 
+Her iki veri seti UCI Machine Learning Repository'den alınmıştır ve [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/) lisansı ile dağıtılır. Bu lisans uygun atıf yapılmasını ve yapılan değişikliklerin belirtilmesini ister; proje koduna uygulanmaz.
+ 
+**Seoul Bike Sharing Demand** (`data/SeoulBikeData.csv`)
+ 
+- Atıf: Seoul Bike Sharing Demand [Dataset]. (2020). UCI Machine Learning Repository. https://doi.org/10.24432/C5F62R
+- Kaynak: https://archive.ics.uci.edu/dataset/560/seoul+bike+sharing+demand
+- Lisans: CC BY 4.0
+- Bu çalışmadaki işlem: tarih sütunundan ay ve haftanın günü türetilip tarih çıkarılmış, kategorik sütunlar tamsayı koduna çevrilmiş ve yalnızca ilk 2000 satır kullanılmıştır.
+ 
+**Predict Students' Dropout and Academic Success** (`data/academicsuccess.csv`)
+ 
+- Atıf: Realinho, V., Vieira Martins, M., Machado, J., & Baptista, L. (2021). Predict Students' Dropout and Academic Success [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5MC89
+- Kaynak: https://archive.ics.uci.edu/dataset/697/predict+students+dropout+and+academic+success
+- Lisans: CC BY 4.0
+- Bu çalışmadaki işlem: metin sütunları (sınıf etiketi dahil) sayısal koda çevrilmiştir.
+ 
 ### Kurulum
  
 Komutlar deponun ana klasöründen çalıştırılır (Python 3.10 veya üzeri).
@@ -328,7 +346,7 @@ Aynı komut yeniden çalıştırıldığında dosyaların üzerine yazılır.
 | kNN | 2.60 ± 0.00 | 2.43 ± 0.00 | 6.10 ± 0.00 | 68.32 ± 4.58 |
 | MLP | 1.81 ± 0.09 | 2.71 ± 0.08 | 2.83 ± 0.26 | 64.74 ± 4.39 |
 | ELM | 2.58 ± 0.17 | 3.10 ± 0.08 | 6.84 ± 0.68 | 77.48 ± 3.98 |
-| RVFL | 1.88 ± 0.05 | 3.02 ± 0.12 | 6.39 ± 1.08 | 76.61 ± 3.16 |
+| RVFL | 1.88 ± 0.05 | 3.02 ± 0.12 | 6.39 ± 1.08 | 76.62 ± 3.16 |
 | ANFIS | 0.50 ± 0.22 | 1.98 ± 0.10 | 0.73 ± 0.22 | 54.20 ± 7.63 |
 | FNN-GSO | 1.41 ± 0.22 | 2.75 ± 0.11 | 1.93 ± 0.79 | 70.73 ± 4.65 |
 | FNN-GSODBO | 1.25 ± 0.18 | 2.50 ± 0.22 | 1.58 ± 0.47 | 66.20 ± 3.00 |
@@ -357,16 +375,16 @@ Aynı komut yeniden çalıştırıldığında dosyaların üzerine yazılır.
 | Model | Wine | Seeds | Sonar | Dropout |
 |---|---:|---:|---:|---:|
 | Ridge | 100.0 ± 0.0 | 92.9 ± 0.0 | 74.4 ± 0.0 | 75.3 ± 1.0 |
-| kNN | 100.0 ± 0.0 | 92.9 ± 0.0 | 81.4 ± 0.0 | 70.2 ± 1.0 |
-| MLP | 100.0 ± 0.0 | 95.2 ± 0.0 | 73.7 ± 3.1 | 76.1 ± 1.1 |
-| ELM | 97.4 ± 3.0 | 93.6 ± 1.1 | 73.5 ± 4.7 | 71.1 ± 1.5 |
+| kNN | 100.0 ± 0.0 | 92.9 ± 0.0 | 81.4 ± 0.0 | 70.1 ± 1.0 |
+| MLP | 100.0 ± 0.0 | 95.2 ± 0.0 | 73.7 ± 3.1 | 76.1 ± 1.0 |
+| ELM | 97.4 ± 3.0 | 93.6 ± 1.2 | 73.5 ± 4.7 | 71.1 ± 1.5 |
 | RVFL | 97.2 ± 5.6 | 93.3 ± 1.5 | 68.8 ± 7.3 | 75.3 ± 0.9 |
-| ANFIS | 99.5 ± 1.1 | 93.6 ± 1.1 | 77.7 ± 5.7 | 75.3 ± 1.1 |
-| FNN-GSO | 97.7 ± 2.5 | 95.0 ± 2.9 | 74.2 ± 6.5 | 75.1 ± 0.9 |
-| FNN-GSODBO | 97.2 ± 3.9 | 95.5 ± 1.8 | 74.7 ± 4.0 | 75.4 ± 1.0 |
-| FNN-LGSO | 98.2 ± 2.7 | 95.0 ± 1.8 | 73.7 ± 4.5 | 75.4 ± 1.1 |
-| FNN-GA | 96.2 ± 4.0 | 93.3 ± 2.5 | 75.3 ± 3.7 | 74.9 ± 0.7 |
-| FNN-PSO | 97.4 ± 3.0 | 94.3 ± 1.2 | 76.7 ± 4.2 | 75.3 ± 1.1 |
+| ANFIS | 99.5 ± 1.1 | 93.6 ± 1.2 | 77.7 ± 5.7 | 75.3 ± 1.1 |
+| FNN-GSO | 97.7 ± 2.5 | 95.0 ± 2.9 | 74.2 ± 6.5 | 75.1 ± 0.8 |
+| FNN-GSODBO | 97.2 ± 3.9 | 95.5 ± 1.8 | 74.7 ± 4.0 | 75.6 ± 1.0 |
+| FNN-LGSO | 98.2 ± 2.7 | 95.0 ± 1.8 | 75.1 ± 5.5 | 75.2 ± 1.2 |
+| FNN-GA | 96.2 ± 4.1 | 93.3 ± 2.5 | 75.3 ± 3.7 | 74.9 ± 0.7 |
+| FNN-PSO | 97.4 ± 3.0 | 94.3 ± 1.2 | 76.7 ± 4.2 | 75.2 ± 1.1 |
  
 **Test Macro-F1, % (yüksek olan iyi)**
  
@@ -378,11 +396,11 @@ Aynı komut yeniden çalıştırıldığında dosyaların üzerine yazılır.
 | ELM | 97.5 ± 2.9 | 93.5 ± 1.2 | 73.1 ± 4.8 | 55.2 ± 2.6 |
 | RVFL | 97.4 ± 5.2 | 93.3 ± 1.5 | 68.6 ± 7.5 | 62.6 ± 1.7 |
 | ANFIS | 99.5 ± 1.1 | 93.5 ± 1.2 | 77.5 ± 5.8 | 65.9 ± 1.3 |
-| FNN-GSO | 97.8 ± 2.4 | 95.0 ± 2.9 | 74.0 ± 6.6 | 61.8 ± 1.9 |
-| FNN-GSODBO | 97.2 ± 3.7 | 95.5 ± 1.8 | 74.3 ± 4.3 | 63.4 ± 1.6 |
-| FNN-LGSO | 98.2 ± 2.7 | 95.0 ± 1.8 | 73.5 ± 4.8 | 62.7 ± 2.1 |
+| FNN-GSO | 97.8 ± 2.4 | 95.0 ± 2.9 | 74.0 ± 6.6 | 62.3 ± 1.9 |
+| FNN-GSODBO | 97.3 ± 3.7 | 95.5 ± 1.8 | 74.3 ± 4.3 | 63.5 ± 1.7 |
+| FNN-LGSO | 98.2 ± 2.7 | 95.0 ± 1.8 | 74.9 ± 5.8 | 62.4 ± 2.0 |
 | FNN-GA | 96.2 ± 4.0 | 93.3 ± 2.5 | 75.2 ± 3.6 | 62.7 ± 1.5 |
-| FNN-PSO | 97.4 ± 2.9 | 94.3 ± 1.2 | 76.4 ± 4.5 | 63.4 ± 2.6 |
+| FNN-PSO | 97.4 ± 2.9 | 94.3 ± 1.2 | 76.4 ± 4.5 | 63.0 ± 2.7 |
  
 Macro Precision ve macro Recall değerleri CSV dosyalarındadır.
  
@@ -390,29 +408,24 @@ Macro Precision ve macro Recall değerleri CSV dosyalarındadır.
  
 | Model | Ortalama sıra |
 |---|---:|
-| ANFIS | 2.69 |
-| FNN-GSODBO | 3.94 |
+| ANFIS | 2.56 |
+| FNN-GSODBO | 4.06 |
 | FNN-PSO | 4.19 |
-| MLP | 4.44 |
-| FNN-LGSO | 5.12 |
-| FNN-GSO | 6.19 |
+| MLP | 4.50 |
+| FNN-LGSO | 5.06 |
+| FNN-GSO | 6.31 |
 | FNN-GA | 6.69 |
 | kNN | 7.06 |
 | Ridge | 8.06 |
-| RVFL | 8.50 |
-| ELM | 9.12 |
+| RVFL | 8.38 |
+| ELM | 9.13 |
  
 Gradyanla eğitilen ANFIS genel sıralamada birincidir. GSO ailesinde en iyisi FNN-GSODBO'dur; beş sezgisel model arasındaki farklar istatistiksel olarak anlamlı bulunmamıştır.
  
 ### Tekrarlanabilirlik notları
  
-- Test ortamı: Python 3.13, NumPy 2.5.5, pandas 3.1.2, Matplotlib 3.11.2, CPU. Farklı sürüm veya donanımda son basamaklar değişebilir; süreler makineye bağlıdır.
+- Tablolardaki değerler 10 seed’lik tek bir çalıştırmanın (CPU) çıktısıdır. Farklı sürüm veya donanımda, özellikle sınıflandırma sonuçlarında küçük farklar görülebilir; süreler makineye bağlıdır.
 - Altı temel veride standart sapma yalnızca model ve optimizasyon rastgeleliğini, iki ek veride ayrıca bölme farkını yansıtır.
 - Seoul'un ilk 2000 satırı yalnızca kış dönemini (Aralık 2017 – Şubat 2018) kapsar. Tüm veri için `seoul_max_rows=None` kullanılabilir; sonuçlar değişir.
 - Ek verilerdeki kategorik sütunlar one-hot yerine tamsayı koduyla verilir.
 - Ortalama sıra tablosu, istatistik testleri ve bildirideki şekiller bu iki script tarafından üretilmez; sıra ve testler ortalama sonuçlardan ayrıca hesaplanmıştır.
-
-
-
-
-
