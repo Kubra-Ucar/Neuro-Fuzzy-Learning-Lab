@@ -1,21 +1,23 @@
 """
 FNN-GSO, FNN-GSODBO, and FNN-LGSO Comparison Script
 ====================================================
-This script tests the integration of the Glider Snake Optimizer (GSO)
-and its variants (GSODBO and LGSO) into a Fuzzy Neural Network (TSK-1 FNN) architecture
-as part of the Hybrid Intelligent Systems course and compares them with the basic models specified in the course syllabus.
+Integrates a simplified variant of the Glider Snake Optimizer (GSO) and its
+extensions (GSODBO and LGSO) into a first-order TSK fuzzy neural network and
+compares them with the models specified in the Hybrid Intelligent Systems course.
 
-Data sets used (initial integration)
-- Regression : Energy Efficiency (energy_heating) -> MAE, RMSE, R^2
-- Classification : Seeds (seeds) -> Accuracy, macro Precision, macro Recall, macro F1, and Confusion Matrix
+Datasets (saved fixed splits)
+- Regression     : energy_heating, airfoil, yacht -> MAE, RMSE, R^2
+- Classification : wine, seeds, sonar -> Accuracy, macro Precision, macro Recall,
+                   macro F1 and Confusion Matrix
 
-Models Compared:
-1. Basic Models : Ridge, kNN
-2. Standalone Neural Networks : MLP, ELM, RVFL
-3. Gradient-Based FNN : ANFIS (same architecture trained without heuristics)
-4. Heuristic FNN Models : FNN-GSO, FNN-GSODBO, FNN-LGSO, FNN-GA, FNN-PSO
+Models compared
+1. Baselines                  : Ridge, kNN
+2. Standalone neural networks : MLP, ELM, RVFL
+3. Gradient-based FNN         : ANFIS (same architecture, no metaheuristic)
+4. Metaheuristic FNN models   : FNN-GSO, FNN-GSODBO, FNN-LGSO, FNN-GA, FNN-PSO
+
+Multi-seed runs use seeds 11-20 (the "repeated" profile).
 """
-"""FNN-GSO / GSODBO / LGSO benchmark across all 6 datasets (regression & classification)."""
 import csv
 import os
 import sys
@@ -74,8 +76,14 @@ def fit_predict_knn(Xtr, ytr, Xval, yval, Xte, ks=(3, 5, 7, 9)):
     yval_arr = np.asarray(yval, dtype=float)
 
     def _knn_predict(X_query, k):
-        dists = np.linalg.norm(X_query[:, None, :] - Xtr_arr[None, :, :], axis=2)
-        nn_idx = np.argsort(dists, axis=1)[:, :k]
+        # Process queries in blocks to keep memory bounded on large datasets
+        nn_idx = np.vstack([
+            np.argsort(
+                np.linalg.norm(X_query[i:i + 256, None, :] - Xtr_arr[None, :, :], axis=2),
+                axis=1,
+            )[:, :k]
+            for i in range(0, len(X_query), 256)
+        ])
         preds = np.mean(ytr_arr[nn_idx], axis=1)
         if ytr_arr.ndim == 2 and ytr_arr.shape[1] > 1:
             return preds
@@ -197,19 +205,10 @@ def main(run_multi_seed=True, save_plots_for_all_seeds=False):
     out_dir = "results_gso_all"
     os.makedirs(out_dir, exist_ok=True)
 
-    cfg = Config()
-    all_datasets = list(examples())
-    expected_order = [
-        "energy_heating", "airfoil", "yacht",
-        "wine", "seeds", "sonar",
-    ]
-    dataset_map = {ex["name"]: ex for ex in all_datasets}
-    selected_datasets = [dataset_map[k] for k in expected_order if k in dataset_map]
-    # Add any extra datasets returned by examples() if present
-    seen = {ex["name"] for ex in selected_datasets}
-    selected_datasets.extend([ex for ex in all_datasets if ex["name"] not in seen])
-
-    seeds = list(cfg.seeds) if run_multi_seed else [cfg.seeds[0]]
+    # Config() holds a single seed; repeated experiments need the "repeated" profile
+    cfg = Config.for_profile("repeated") if run_multi_seed else Config()
+    selected_datasets = list(examples())
+    seeds = list(cfg.seeds)
     primary_seed = cfg.seeds[0]
     summary_rows = []
 
