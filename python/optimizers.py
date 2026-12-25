@@ -105,7 +105,12 @@ def optimizer_pso(objective, lower, upper, initial, opts):
 
 #Added optimizers
 def optimizer_gso(objective, lower, upper, initial, opts):
-    """Glider Snake Optimizer (GSO) — drop-in implementation for Neuro-Fuzzy-Learning-Lab."""
+    """
+    Simplified variant inspired by the Glider Snake Optimizer (GSO).
+    Not a reproduction of the published algorithm (El-kenawy et al., 2026):
+    the step coefficient and update moves differ, acceptance is greedy and the
+    weak-agent replacement phase is omitted.
+    """
     rng, pop, costs, best, xbest, history = _initialize(objective, lower, upper, initial, opts)
     N, D = pop.shape
     budget = opts['max_evals']
@@ -170,7 +175,8 @@ def optimizer_gsodbo(objective, lower, upper, initial, opts):
     Core framework: Glider Snake Optimizer (GSO)
     DBO contributions: (1) Escape from the worst solution (ball-rolling push term),
                   (2) Dynamically narrowing exploitation boundary around the best solution (breeding),
-                  (3) Thief local search step for weak individuals.
+                  (3) Thief local search step for the last N - int(0.8*N) agents
+                  (4 of 16 with the default population).
     Budget       : Runs with max_evals (320 FEs) without making extra objective function calls.
     """
 
@@ -191,7 +197,7 @@ def optimizer_gsodbo(objective, lower, upper, initial, opts):
         order = np.argsort(costs)
         pop = pop[order]
         costs = costs[order]
-        xworst = pop[-1]
+        xworst = pop[-1].copy()  # independent copy, not a view of the population
 
         half_box = 0.5 * R * span
         lb_star = np.maximum(xbest - half_box, lo)
